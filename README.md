@@ -248,3 +248,19 @@ Ajout de l'image : stockflow:1.0.0
 
 ``` docker build -t stockflow:1.0.0 . ```
 
+## Livraison 1.1.0 (Docker Compose)
+
+Deux configurations et deux images sont conservées côte à côte :
+- Stable : `compose.stable.yaml` (image `stockflow:1.0.0`, `APP_VERSION=1.0.0`)
+- Release : `compose.release.yaml` (image `stockflow:1.1.0`, `APP_VERSION=1.1.0`)
+
+### Déployer la 1.1.0 après fusion et CI verte
+
+```bash
+git checkout main
+git pull --ff-only
+docker compose -f compose.stable.yaml down
+docker build -t stockflow:1.1.0 .
+docker compose -f compose.release.yaml up -d
+docker image inspect stockflow:1.1.0 --format "{{.Id}}"
+
