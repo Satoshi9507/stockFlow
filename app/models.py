@@ -38,3 +38,6 @@ class HealthResponse(BaseModel):
 class VersionResponse(BaseModel):
     name: str
     version: str
+
+class Withdrawal(BaseModel):
+ quantity: int = Field(gt=0, strict=True)
