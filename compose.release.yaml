@@ -3,7 +3,7 @@ services:
     image: stockflow:1.1.0
     pull_policy: never
     ports:
-      - "127.0.0.1:8081:8000"
+      - "127.0.0.1:8080:8000"
     environment:
       APP_NAME: "StockFlow"
       APP_VERSION: "1.1.0"
