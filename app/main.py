@@ -2,6 +2,7 @@
 
 import os
 
+
 from fastapi import FastAPI, HTTPException, Response, status
 
 from app.models import HealthResponse, Product, ProductCreate, VersionResponse, Withdrawal
