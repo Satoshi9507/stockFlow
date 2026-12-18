@@ -151,3 +151,80 @@ def test_deleted_id_is_not_reused(client):
 
     second = create_product(client, "Mouse")
     assert second["id"] == 2
+
+# --- Withdraw ----------------------------------------------------------------
+
+
+def test_withdraw(client):
+    created = client.post("/products", json={"name": "PC", "quantity": 10})
+    assert created.status_code == 201
+    url = f"/products/{created.json()['id']}"
+
+    response = client.post(url + "/withdraw", json={"quantity": 3})
+    assert response.status_code == 200
+    assert response.json()["quantity"] == 7
+    assert client.get(url).json()["quantity"] == 7
+
+
+def test_withdraw_full_stock_returns_zero_quantity(client):
+    created = create_product(client, name="Keyboard", quantity=5)
+    url = f"/products/{created['id']}"
+
+    response = client.post(url + "/withdraw", json={"quantity": 5})
+    assert response.status_code == 200
+    assert response.json()["quantity"] == 0
+    assert client.get(url).json()["quantity"] == 0
+
+
+def test_insufficient_stock(client):
+    created = client.post("/products", json={"name": "PC", "quantity": 2})
+    assert created.status_code == 201
+    url = f"/products/{created.json()['id']}"
+
+    response = client.post(url + "/withdraw", json={"quantity": 3})
+    assert response.status_code == 409
+    assert client.get(url).json()["quantity"] == 2
+
+
+def test_withdraw_unknown_product_returns_404(client):
+    response = client.post("/products/999/withdraw", json={"quantity": 3})
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"quantity": None},
+        {"quantity": 0},
+        {"quantity": -1},
+        {"quantity": -10},
+        {"quantity": 1.5},
+        {"quantity": "3"},
+        {"quantity": True},
+        {"quantity": False},
+        {"quantity": [3]},
+        {"quantity": {"value": 3}},
+    ],
+)
+def test_withdraw_rejects_invalid_quantity_and_keeps_stock(client, payload):
+    created = create_product(client, name="Monitor", quantity=10)
+    url = f"/products/{created['id']}"
+
+    response = client.post(url + "/withdraw", json=payload)
+    assert response.status_code == 422
+    assert client.get(url).json()["quantity"] == 10
+
+
+def test_withdraw_does_not_affect_other_products_or_id_sequence(client):
+    first = create_product(client, name="Laptop", quantity=10)
+    second = create_product(client, name="Dock", quantity=6)
+
+    response = client.post(f"/products/{first['id']}/withdraw", json={"quantity": 10})
+    assert response.status_code == 200
+
+    assert client.get(f"/products/{second['id']}").json() == second
+    assert client.get(f"/products/{first['id']}").json()["quantity"] == 0
+
+    third = create_product(client, name="Cable", quantity=2)
+    assert third["id"] == 3
