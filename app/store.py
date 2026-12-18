@@ -8,6 +8,16 @@ from threading import Lock
 
 from app.models import Product
 
+class InsufficientStockError(Exception):
+    """Raised when a withdrawal asks for more than the available stock."""
+
+    def __init__(self, available: int, requested: int) -> None:
+        self.available = available
+        self.requested = requested
+        super().__init__(
+            f"Insufficient stock: {available} available, {requested} requested"
+        )
+
 
 class ProductStore:
     def __init__(self) -> None:
@@ -32,6 +42,25 @@ class ProductStore:
             # The counter only goes up, so a deleted id is never reused.
             self._next_id += 1
             return product
+        
+    def withdraw(self, product_id: int, quantity: int) -> Product | None:
+        """Remove `quantity` from the stock of a product.
+
+        Return the updated product, or None if it does not exist.
+        Raise InsufficientStockError (stock unchanged) if quantity > stock.
+        Check and update happen under the same lock.
+        """
+        with self._lock:
+            product = self._products.get(product_id)
+            if product is None:
+                return None
+            if quantity > product.quantity:
+                raise InsufficientStockError(product.quantity, quantity)
+            updated = product.model_copy(
+                update={"quantity": product.quantity - quantity}
+            )
+            self._products[product_id] = updated
+            return updated
 
     def delete(self, product_id: int) -> bool:
         """Return True if the product existed and was deleted."""
