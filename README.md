@@ -240,3 +240,11 @@ The routes never access the data directly: they only use the methods of the stor
 
 - **Data disappears on restart.** All the products are lost when the server stops, and ids start again from 1.
 - **One server process only.** Each process has its own memory. Do not use Uvicorn's `--workers` option: each process would have its own product list and the responses would be inconsistent.
+
+## Ajout de fichiers supplémentaires
+
+Ajout du fichier requirements-dev.txt pour ruff
+Ajout de l'image : stockflow:1.0.0 
+
+``` docker build -t stockflow:1.0.0 . ```
+
